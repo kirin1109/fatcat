@@ -2133,6 +2133,140 @@ function renderTodayPlan() {
   $('today-plan-card').innerHTML = html;
 }
 
+// ============================================================
+// 達標時間預估
+// 方案 A: 實際體重變化速率 (需 7+ 天資料，最準)
+// 方案 B: 最近熱量缺口推算 (需 3+ 天)
+// 方案 C: 用飲食計畫 + 運動計畫推算 (起步無資料時)
+// ============================================================
+function estimateDaysToGoal() {
+  const c = state.config;
+  const cur = currentWeight();
+  const remainingKg = Math.abs(cur - c.targetWeight);
+  const today = todayStr();
+  const elapsed = daysBetween(c.startDate, today);
+  const plannedRemainDays = Math.max(0, c.days - elapsed);
+
+  if (remainingKg < 0.1) return { reached: true };
+
+  // --- 方案 A: 實際體重變化速率 ---
+  const dates = Object.keys(state.weights).sort();
+  if (dates.length >= 7) {
+    // 取最近 14 天（不夠就全取）
+    const window = dates.slice(-14);
+    const firstW = state.weights[window[0]];
+    const lastW = state.weights[window[window.length-1]];
+    const windowDays = daysBetween(window[0], window[window.length-1]);
+    if (windowDays >= 5) {
+      const dailyChange = (isLoss() ? (firstW - lastW) : (lastW - firstW)) / windowDays;
+      if (dailyChange > 0.005) {  // 至少有正向變化
+        const daysNeeded = Math.ceil(remainingKg / dailyChange);
+        return {
+          method: 'actual',
+          dailyChangeKg: dailyChange,
+          weeklyKg: dailyChange * 7,
+          daysNeeded,
+          plannedRemainDays,
+          dataPoints: window.length
+        };
+      } else if (dailyChange <= 0) {
+        return { method: 'stalled', plannedRemainDays };
+      }
+    }
+  }
+
+  // --- 方案 B: 最近 14 天平均熱量缺口 ---
+  const recentDefs = [];
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    const burn = (state.exercises[ds]||[]).reduce((s,e)=>s+e.cal,0);
+    const intake = state.diets[ds]?.kcal || 0;
+    if (intake > 0) {
+      recentDefs.push((tdee() + burn) - intake);  // 正=缺口 負=盈餘
+    }
+  }
+  if (recentDefs.length >= 3) {
+    const avgDef = recentDefs.reduce((a,b)=>a+b,0) / recentDefs.length;
+    const effectiveDef = isLoss() ? avgDef : -avgDef;  // 增肌時盈餘為正
+    if (effectiveDef > 100) {
+      const daysNeeded = Math.ceil((remainingKg * 7700) / effectiveDef);
+      return {
+        method: 'calorie',
+        avgDailyDeficit: avgDef,
+        daysNeeded,
+        plannedRemainDays,
+        dataPoints: recentDefs.length
+      };
+    } else if (effectiveDef <= 0) {
+      return { method: 'wrong_direction', plannedRemainDays, avgDailyDeficit: avgDef };
+    }
+  }
+
+  // --- 方案 C: 用飲食計畫 + 運動計畫推算 ---
+  const plan = planTotals();
+  if (plan.kcal > 0) {
+    const dailyExBurn = planDailyAvgBurn();
+    const projectedDef = (tdee() + dailyExBurn) - plan.kcal;
+    const effectiveDef = isLoss() ? projectedDef : -projectedDef;
+    if (effectiveDef > 100) {
+      const daysNeeded = Math.ceil((remainingKg * 7700) / effectiveDef);
+      return {
+        method: 'projected',
+        avgDailyDeficit: projectedDef,
+        daysNeeded,
+        plannedRemainDays
+      };
+    }
+  }
+
+  return { insufficient: true, plannedRemainDays };
+}
+
+function adviceETA() {
+  const est = estimateDaysToGoal();
+  if (est.reached) return { type:'good', text:'<b>🏆 目標已達成！</b>你可以開始下一階段了 🐈' };
+  if (est.method === 'stalled') return { type:'warn', text:`<b>📊 達標預估</b>：近兩週體重沒變化，疑似平台期。建議 refeed day、換有氧、檢查睡眠。` };
+  if (est.method === 'wrong_direction') {
+    const dir = isLoss() ? '盈餘' : '缺口';
+    return { type:'bad', text:`<b>📊 達標預估</b>：近期平均處於${dir} <b>${Math.abs(Math.round(est.avgDailyDeficit))}</b> kcal，方向與目標相反，無法達標。請調整飲食/運動。` };
+  }
+  if (est.insufficient) return { type:'info', text:'<b>📊 達標預估</b>：記錄滿 3-7 天後可推算達標時間' };
+
+  const goalDate = new Date();
+  goalDate.setDate(goalDate.getDate() + est.daysNeeded);
+  const goalDateStr = goalDate.toISOString().split('T')[0];
+
+  const diffDays = est.daysNeeded - est.plannedRemainDays;
+  let status, type;
+  if (est.daysNeeded <= est.plannedRemainDays - 3) { status = `領先計畫 ${Math.abs(diffDays)} 天`; type = 'good'; }
+  else if (Math.abs(diffDays) <= 3) { status = `準時達標`; type = 'good'; }
+  else if (diffDays <= 14) { status = `比計畫慢 ${diffDays} 天`; type = 'warn'; }
+  else { status = `比計畫慢 ${diffDays} 天 (需提速)`; type = 'bad'; }
+
+  let methodText;
+  if (est.method === 'actual') {
+    methodText = `按你最近 ${est.dataPoints} 天實測 (每週 ${fmt(est.weeklyKg,2)} kg)`;
+  } else if (est.method === 'calorie') {
+    methodText = `按近 ${est.dataPoints} 天平均缺口 <b>${Math.round(Math.abs(est.avgDailyDeficit))}</b> kcal`;
+  } else {
+    methodText = `按你目前計畫 (預估缺口 ${Math.round(Math.abs(est.avgDailyDeficit))} kcal/日)`;
+  }
+
+  // 額外提示
+  let extra = '';
+  if (type === 'warn' || type === 'bad') {
+    const need = (est.daysNeeded > est.plannedRemainDays) ?
+      Math.ceil((Math.abs(currentWeight() - state.config.targetWeight) * 7700) / est.plannedRemainDays - (est.avgDailyDeficit || 0)) : 0;
+    if (need > 0) extra = `<br>💡 想準時達標 → 每日需再多 <b>${need}</b> kcal 缺口 (≈ 慢跑 ${Math.round(need/8)} 分鐘)`;
+  }
+
+  return {
+    type, text: `<b>📊 達標預估</b>：${methodText}，預計還要 <b>${est.daysNeeded}</b> 天 (${goalDateStr})・<b>${status}</b>${extra}`
+  };
+}
+
 function renderAdvice() {
   const adv = [];
   const c = state.config;
@@ -2148,6 +2282,9 @@ function renderAdvice() {
   else if (diff >= -0.3) adv.push({type:'good', text:`<b>✅ 進度準時</b>`});
   else if (diff >= -1) adv.push({type:'warn', text:`<b>⚠️ 略落後</b> ${fmt(-diff)} kg`});
   else adv.push({type:'bad', text:`<b>🚨 明顯落後</b> ${fmt(-diff)} kg`});
+
+  // 達標時間預估
+  adv.push(adviceETA());
 
   if (!state.weights[today]) adv.push({type:'warn', text:'<b>📏 今日尚未量體重</b>'});
 
