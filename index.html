@@ -444,28 +444,29 @@
   </div>
 </div>
 
-<!-- 今日運動點選 -->
+<!-- 今日運動點選 (依部位分類) -->
 <div id="today-ex-modal" class="modal-overlay" style="display:none" onclick="closeTodayEx(event)">
   <div class="modal" onclick="event.stopPropagation()">
     <h2>🏋️ 加入今日運動</h2>
-    <small class="muted" style="display:block; margin-bottom:8px">點選運動類型 → 輸入時間</small>
-    <div id="today-ex-quickpick" style="display:grid; grid-template-columns:1fr 1fr; gap:8px">
-      <button class="outline small" onclick="pickTodayEx('weight_mod','重訓 (1hr)',60)">🏋️ 重訓 1hr</button>
-      <button class="outline small" onclick="pickTodayEx('weight_light','重訓 (30分)',30)">🏋️ 重訓 30分</button>
-      <button class="outline small" onclick="pickTodayEx('run_slow','慢跑',30)">🏃 慢跑</button>
-      <button class="outline small" onclick="pickTodayEx('walk','快走',30)">🚶 快走</button>
-      <button class="outline small" onclick="pickTodayEx('hiit','HIIT',20)">⚡ HIIT</button>
-      <button class="outline small" onclick="pickTodayEx('bike','單車',30)">🚴 單車</button>
-    </div>
-    <div id="today-ex-time" style="display:none; margin-top:12px">
-      <div style="font-weight:700; margin-bottom:6px" id="today-ex-picked">已選</div>
-      <label>實際進行時間 (分鐘)</label>
-      <input type="number" inputmode="numeric" id="today-ex-mins" value="30">
-      <div style="font-size:12px; color:var(--dark-3); margin-top:6px" id="today-ex-est">預估消耗: — kcal</div>
-    </div>
+    <small class="muted" style="display:block; margin-bottom:8px">依部位選動作 → 自由填入重量/組數/分鐘，精準計算消耗</small>
+    <input type="text" id="today-ex-search" placeholder="🔍 搜尋動作 (如：三頭下壓 / 引體向上)..." style="margin-bottom:8px" oninput="renderTodayExList()">
+    <div class="food-cat-tabs" id="today-ex-cats"></div>
+    <div class="food-list" id="today-ex-list"></div>
     <div class="modal-footer">
-      <button class="outline" onclick="closeTodayEx()">取消</button>
-      <button id="today-ex-confirm" onclick="confirmTodayEx()" disabled>加入</button>
+      <button class="dark" onclick="closeTodayEx()">完成</button>
+    </div>
+  </div>
+</div>
+
+<!-- 運動詳細輸入 (重量/次數/組數 OR 分鐘/強度) -->
+<div id="today-ex-detail-modal" class="modal-overlay" style="display:none; align-items:center" onclick="closeTodayExDetail(event)">
+  <div class="qty-modal" onclick="event.stopPropagation()">
+    <div style="text-align:center; margin-bottom:10px"><b id="ted-name">動作</b><div style="font-size:11px; color:var(--gray)" id="ted-category">部位</div></div>
+    <div id="ted-fields"></div>
+    <div id="ted-est" style="text-align:center; font-size:13px; color:var(--primary-dark); font-weight:700; margin:12px 0">預估消耗: — kcal</div>
+    <div style="display:flex; gap:8px">
+      <button class="outline" style="flex:1" onclick="closeTodayExDetail()">取消</button>
+      <button style="flex:1" onclick="confirmTodayExDetail()">加入</button>
     </div>
   </div>
 </div>
@@ -943,33 +944,211 @@ function calculateWorkoutCalories(weight, reps, sets, distance, restTimeSec) {
 // EXERCISE LIBRARY (含 distance 位移與是否徒手)
 // ============================================================
 const STRENGTH_EX_DB = [
-  // 槓鈴/啞鈴 (需器材)
-  { id:'squat', name:'槓鈴深蹲', distance:0.6, gym:true, home:false, bodyweight:false, defaultRest:120 },
-  { id:'deadlift', name:'硬舉', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:150 },
-  { id:'bench_press', name:'槓鈴臥推', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:120 },
-  { id:'barbell_row', name:'槓鈴划船', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
-  { id:'overhead_press', name:'槓鈴肩推', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:90 },
-  { id:'bicep_curl', name:'槓鈴彎舉', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
-  { id:'rdl', name:'羅馬尼亞硬舉', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:90 },
-  { id:'db_press', name:'啞鈴上斜推', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
-  { id:'db_row', name:'啞鈴單臂划船', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
-  { id:'db_shoulder_press', name:'啞鈴肩推', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
-  { id:'db_curl', name:'啞鈴彎舉', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
-  { id:'lateral_raise', name:'側平舉', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:60 },
-  { id:'lat_pulldown', name:'滑輪下拉', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
-  { id:'leg_press', name:'腿推', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
-  { id:'leg_extension', name:'腿伸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
-  { id:'leg_curl', name:'腿彎舉', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
-  // 徒手
-  { id:'pull_up', name:'引體向上', distance:0.5, gym:true, home:false, bodyweight:true, defaultRest:90 },
-  { id:'dip', name:'雙槓撐體', distance:0.4, gym:true, home:false, bodyweight:true, defaultRest:90 },
-  { id:'push_up', name:'伏地挺身', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:60 },
-  { id:'bw_squat', name:'徒手深蹲', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:60 },
-  { id:'bw_lunge', name:'徒手弓箭步', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:60 },
-  { id:'glute_bridge', name:'臀橋', distance:0.2, gym:true, home:true, bodyweight:true, defaultRest:60 },
-  { id:'plank', name:'棒式 (秒)', distance:0, gym:true, home:true, bodyweight:true, defaultRest:30, isStatic:true },
-  { id:'mountain_climber', name:'登山者', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:30 },
-  { id:'burpee', name:'波比跳', distance:0.6, gym:true, home:true, bodyweight:true, defaultRest:45 }
+  // ===== 胸 =====
+  { id:'bench_press', name:'槓鈴臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:120 },
+  { id:'incline_bench', name:'上斜槓鈴臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:120 },
+  { id:'decline_bench', name:'下斜槓鈴臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'close_grip_bench', name:'窄握臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'db_bench', name:'啞鈴臥推', category:'胸', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'incline_db_bench', name:'上斜啞鈴臥推', category:'胸', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'decline_db_bench', name:'下斜啞鈴臥推', category:'胸', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'db_fly', name:'啞鈴飛鳥', category:'胸', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'incline_db_fly', name:'上斜啞鈴飛鳥', category:'胸', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'smith_bench', name:'Smith 臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'smith_incline_bench', name:'Smith 上斜臥推', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'cable_crossover', name:'滑輪夾胸 (Cable Cross)', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'low_cable_fly', name:'下滑輪飛鳥', category:'胸', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'pec_deck', name:'蝴蝶機夾胸', category:'胸', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'push_up', name:'伏地挺身', category:'胸', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'incline_push_up', name:'上斜伏地挺身', category:'胸', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'decline_push_up', name:'下斜伏地挺身', category:'胸', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'dip_chest', name:'雙槓撐體 (胸)', category:'胸', distance:0.4, gym:true, home:false, bodyweight:true, defaultRest:90 },
+  // ===== 背 =====
+  { id:'deadlift', name:'傳統硬舉', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:180 },
+  { id:'sumo_deadlift', name:'相撲硬舉', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:180 },
+  { id:'rdl', name:'羅馬尼亞硬舉', category:'背', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'stiff_deadlift', name:'直腿硬舉', category:'背', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'trap_bar_deadlift', name:'六角槓硬舉', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:150 },
+  { id:'barbell_row', name:'槓鈴划船', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'pendlay_row', name:'Pendlay 划船', category:'背', distance:0.45, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'t_bar_row', name:'T-bar 划船', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'db_row', name:'啞鈴單臂划船', category:'背', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'chest_supported_row', name:'胸靠划船', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'smith_row', name:'Smith 划船', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'lat_pulldown', name:'滑輪下拉 (寬握)', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'close_grip_pulldown', name:'窄握滑輪下拉', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'reverse_pulldown', name:'反握滑輪下拉', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'seated_row', name:'坐姿滑輪划船', category:'背', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'straight_arm_pulldown', name:'直臂下拉', category:'背', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'pull_up', name:'引體向上 (正握)', category:'背', distance:0.5, gym:true, home:false, bodyweight:true, defaultRest:90 },
+  { id:'chin_up', name:'反握引體', category:'背', distance:0.5, gym:true, home:false, bodyweight:true, defaultRest:90 },
+  { id:'wide_pull_up', name:'寬握引體', category:'背', distance:0.5, gym:true, home:false, bodyweight:true, defaultRest:90 },
+  { id:'inverted_row', name:'反向划船 (TRX)', category:'背', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'good_morning', name:'山羊挺身', category:'背', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'back_extension', name:'背挺機/羅馬椅', category:'背', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'superman', name:'超人式', category:'背', distance:0.2, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  // ===== 腿 =====
+  { id:'squat', name:'槓鈴深蹲', category:'腿', distance:0.6, gym:true, home:false, bodyweight:false, defaultRest:120 },
+  { id:'front_squat', name:'前蹲', category:'腿', distance:0.6, gym:true, home:false, bodyweight:false, defaultRest:120 },
+  { id:'pause_squat', name:'暫停深蹲', category:'腿', distance:0.6, gym:true, home:false, bodyweight:false, defaultRest:150 },
+  { id:'box_squat', name:'箱式深蹲', category:'腿', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:150 },
+  { id:'smith_squat', name:'Smith 深蹲', category:'腿', distance:0.6, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'goblet_squat', name:'高腳杯深蹲', category:'腿', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'hack_squat', name:'哈克深蹲', category:'腿', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'leg_press', name:'腿推', category:'腿', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'leg_extension', name:'腿伸 (股四頭)', category:'腿', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'lying_leg_curl', name:'俯臥腿彎舉', category:'腿', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'seated_leg_curl', name:'坐姿腿彎舉', category:'腿', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'standing_leg_curl', name:'站姿腿彎舉', category:'腿', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'db_lunge', name:'啞鈴弓箭步', category:'腿', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'barbell_lunge', name:'槓鈴弓箭步', category:'腿', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'walking_lunge', name:'行走弓箭步', category:'腿', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'bulgarian_split', name:'保加利亞分腿蹲', category:'腿', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'step_up', name:'登階', category:'腿', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'hip_thrust', name:'臀推 (槓鈴)', category:'腿', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'db_hip_thrust', name:'啞鈴臀推', category:'腿', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'glute_bridge', name:'臀橋', category:'腿', distance:0.2, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'standing_calf', name:'站姿小腿提踵', category:'腿', distance:0.15, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'seated_calf', name:'坐姿小腿提踵', category:'腿', distance:0.15, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'donkey_calf', name:'驢式小腿', category:'腿', distance:0.15, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'smith_calf', name:'Smith 小腿提踵', category:'腿', distance:0.15, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'hip_abduction', name:'髖外展機', category:'腿', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'hip_adduction', name:'髖內收機', category:'腿', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'cable_kickback', name:'滑輪臀後踢', category:'腿', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'bw_squat', name:'徒手深蹲', category:'腿', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'bw_lunge', name:'徒手弓箭步', category:'腿', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'jump_squat', name:'跳躍深蹲', category:'腿', distance:0.6, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'pistol_squat', name:'單腿深蹲 (Pistol)', category:'腿', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:75 },
+  { id:'wall_sit', name:'靠牆深蹲 (秒)', category:'腿', distance:0, gym:true, home:true, bodyweight:true, defaultRest:60, isStatic:true },
+  // ===== 肩 =====
+  { id:'overhead_press', name:'槓鈴肩推 (站姿)', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:120 },
+  { id:'seated_ohp', name:'坐姿槓鈴肩推', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'smith_ohp', name:'Smith 肩推', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'db_shoulder_press', name:'啞鈴肩推', category:'肩', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'arnold_press', name:'Arnold 推', category:'肩', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'seated_db_press', name:'坐姿啞鈴肩推', category:'肩', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'machine_shoulder_press', name:'肩推機', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'lateral_raise', name:'啞鈴側平舉', category:'肩', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'cable_lateral', name:'滑輪側平舉', category:'肩', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'lying_lateral', name:'側躺側平舉', category:'肩', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'front_raise', name:'啞鈴前平舉', category:'肩', distance:0.5, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'cable_front_raise', name:'滑輪前平舉', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'rear_delt_fly', name:'啞鈴後三角飛鳥', category:'肩', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'reverse_pec_deck', name:'反向蝴蝶機', category:'肩', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'cable_rear_delt', name:'滑輪後三角', category:'肩', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'face_pull', name:'臉拉 (Face Pull)', category:'肩', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'upright_row', name:'直立划船', category:'肩', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'high_pull', name:'高拉', category:'肩', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:75 },
+  { id:'pike_push_up', name:'倒立伏地挺身', category:'肩', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:75 },
+  { id:'handstand_push_up', name:'倒立推 (HSPU)', category:'肩', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:90 },
+  { id:'db_shrug', name:'啞鈴聳肩 (斜方)', category:'肩', distance:0.2, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'barbell_shrug', name:'槓鈴聳肩', category:'肩', distance:0.2, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'smith_shrug', name:'Smith 聳肩', category:'肩', distance:0.2, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  // ===== 二頭 =====
+  { id:'barbell_curl', name:'槓鈴彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'ez_curl', name:'EZ-bar 彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'db_curl', name:'啞鈴彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'alt_db_curl', name:'交替啞鈴彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'incline_db_curl', name:'上斜啞鈴彎舉', category:'二頭', distance:0.35, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'hammer_curl', name:'錘式彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'cross_body_curl', name:'交叉錘式彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'concentration_curl', name:'集中彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'preacher_curl', name:'牧師椅彎舉', category:'二頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'cable_curl', name:'滑輪彎舉', category:'二頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'cable_hammer', name:'繩索錘式彎舉', category:'二頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'reverse_curl', name:'反握彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'spider_curl', name:'蜘蛛彎舉', category:'二頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'zottman_curl', name:'Zottman 彎舉', category:'二頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  // ===== 三頭 =====
+  { id:'tricep_pushdown', name:'三頭下壓 (繩索)', category:'三頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'tricep_pushdown_bar', name:'三頭下壓 (V桿)', category:'三頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'tricep_pushdown_straight', name:'三頭下壓 (直桿)', category:'三頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'reverse_pushdown', name:'反握三頭下壓', category:'三頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'overhead_tricep', name:'過頭三頭伸展 (啞鈴)', category:'三頭', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  { id:'overhead_cable_tricep', name:'過頭滑輪三頭', category:'三頭', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'skullcrusher', name:'槓鈴頸後推 (碎顱)', category:'三頭', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'ez_skullcrusher', name:'EZ 碎顱', category:'三頭', distance:0.4, gym:true, home:true, bodyweight:false, defaultRest:75 },
+  { id:'db_kickback', name:'啞鈴後踢', category:'三頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'cable_kickback_tri', name:'滑輪三頭後踢', category:'三頭', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:45 },
+  { id:'close_bench', name:'窄握臥推 (三頭)', category:'三頭', distance:0.4, gym:true, home:false, bodyweight:false, defaultRest:90 },
+  { id:'tricep_dip', name:'雙槓撐體 (三頭)', category:'三頭', distance:0.4, gym:true, home:false, bodyweight:true, defaultRest:75 },
+  { id:'bench_dip', name:'板凳三頭撐', category:'三頭', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'diamond_pushup', name:'鑽石伏地挺身', category:'三頭', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'tate_press', name:'Tate Press', category:'三頭', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:60 },
+  // ===== 前臂 =====
+  { id:'wrist_curl', name:'腕彎舉', category:'前臂', distance:0.1, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'reverse_wrist_curl', name:'反向腕彎舉', category:'前臂', distance:0.1, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'behind_back_wrist_curl', name:'背後腕彎舉', category:'前臂', distance:0.1, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'farmers_walk', name:'農夫走路', category:'前臂', distance:5, gym:true, home:true, bodyweight:false, defaultRest:90 },
+  { id:'grip_squeeze', name:'握力器', category:'前臂', distance:0.05, gym:true, home:true, bodyweight:false, defaultRest:30 },
+  // ===== 核心 =====
+  { id:'plank', name:'棒式 (秒)', category:'核心', distance:0, gym:true, home:true, bodyweight:true, defaultRest:30, isStatic:true },
+  { id:'side_plank', name:'側棒式 (秒)', category:'核心', distance:0, gym:true, home:true, bodyweight:true, defaultRest:30, isStatic:true },
+  { id:'crunch', name:'仰臥捲腹', category:'核心', distance:0.25, gym:true, home:true, bodyweight:true, defaultRest:45 },
+  { id:'reverse_crunch', name:'反向捲腹', category:'核心', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:45 },
+  { id:'sit_up', name:'仰臥起坐 (全)', category:'核心', distance:0.35, gym:true, home:true, bodyweight:true, defaultRest:45 },
+  { id:'leg_raise', name:'平躺抬腿', category:'核心', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'hanging_leg_raise', name:'懸吊抬腿', category:'核心', distance:0.6, gym:true, home:false, bodyweight:true, defaultRest:75 },
+  { id:'hanging_knee_raise', name:'懸吊屈膝', category:'核心', distance:0.4, gym:true, home:false, bodyweight:true, defaultRest:60 },
+  { id:'russian_twist', name:'俄羅斯轉體 (徒手)', category:'核心', distance:0.2, gym:true, home:true, bodyweight:true, defaultRest:45 },
+  { id:'weighted_twist', name:'負重轉體', category:'核心', distance:0.2, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'mountain_climber', name:'登山者', category:'核心', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'bicycle_crunch', name:'自行車式', category:'核心', distance:0.25, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'dead_bug', name:'死蟲式', category:'核心', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'bird_dog', name:'鳥狗式', category:'核心', distance:0.3, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'ab_wheel', name:'健腹輪', category:'核心', distance:0.5, gym:true, home:true, bodyweight:true, defaultRest:60 },
+  { id:'v_up', name:'V 字仰臥起', category:'核心', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:45 },
+  { id:'cable_crunch', name:'滑輪跪姿捲腹', category:'核心', distance:0.3, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'cable_woodchop', name:'滑輪斜砍 (Woodchop)', category:'核心', distance:0.5, gym:true, home:false, bodyweight:false, defaultRest:60 },
+  { id:'pallof_press', name:'Pallof Press', category:'核心', distance:0.3, gym:true, home:true, bodyweight:false, defaultRest:45 },
+  { id:'burpee', name:'波比跳', category:'核心', distance:0.6, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'jumping_jack', name:'開合跳', category:'核心', distance:0.2, gym:true, home:true, bodyweight:true, defaultRest:30 },
+  { id:'high_knee', name:'高抬腿', category:'核心', distance:0.4, gym:true, home:true, bodyweight:true, defaultRest:30 }
+];
+
+// 有氧動作庫
+const CARDIO_EX_DB = [
+  { id:'walk_slow', name:'慢走 (4 km/h)', category:'有氧', met:3.0 },
+  { id:'walk_brisk', name:'快走 (5-6 km/h)', category:'有氧', met:4.0 },
+  { id:'incline_walk', name:'坡度快走', category:'有氧', met:6.0 },
+  { id:'run_slow', name:'慢跑 (8 km/h)', category:'有氧', met:8.3 },
+  { id:'run_mod', name:'中速跑 (10 km/h)', category:'有氧', met:9.8 },
+  { id:'run_fast', name:'快跑 (12 km/h)', category:'有氧', met:11.5 },
+  { id:'run_sprint', name:'衝刺 (16+ km/h)', category:'有氧', met:16.0 },
+  { id:'treadmill_jog', name:'跑步機慢跑', category:'有氧', met:8.3 },
+  { id:'treadmill_run', name:'跑步機快跑', category:'有氧', met:11.5 },
+  { id:'cycling_easy', name:'單車輕鬆 (16 km/h)', category:'有氧', met:6.0 },
+  { id:'cycling_mod', name:'單車中等 (20 km/h)', category:'有氧', met:8.0 },
+  { id:'cycling_hard', name:'單車快騎 (25 km/h)', category:'有氧', met:10.0 },
+  { id:'spinning', name:'飛輪課', category:'有氧', met:8.5 },
+  { id:'elliptical_easy', name:'橢圓機輕度', category:'有氧', met:5.0 },
+  { id:'elliptical_mod', name:'橢圓機中度', category:'有氧', met:7.0 },
+  { id:'elliptical_hard', name:'橢圓機強度', category:'有氧', met:9.0 },
+  { id:'stair_climber', name:'階梯機', category:'有氧', met:8.8 },
+  { id:'rowing_mod', name:'划船機中度', category:'有氧', met:7.0 },
+  { id:'rowing_hard', name:'划船機強度', category:'有氧', met:8.5 },
+  { id:'swim_freestyle', name:'游泳-自由式', category:'有氧', met:8.3 },
+  { id:'swim_breast', name:'游泳-蛙式', category:'有氧', met:5.3 },
+  { id:'swim_back', name:'游泳-仰式', category:'有氧', met:4.8 },
+  { id:'swim_butterfly', name:'游泳-蝶式', category:'有氧', met:11.0 },
+  { id:'jump_rope_slow', name:'跳繩-慢', category:'有氧', met:8.8 },
+  { id:'jump_rope_fast', name:'跳繩-快', category:'有氧', met:12.3 },
+  { id:'hiit', name:'HIIT', category:'有氧', met:10.0 },
+  { id:'tabata', name:'Tabata', category:'有氧', met:11.0 },
+  { id:'boxing', name:'拳擊有氧', category:'有氧', met:9.0 },
+  { id:'kickboxing', name:'踢拳', category:'有氧', met:9.5 },
+  { id:'crossfit', name:'CrossFit WOD', category:'有氧', met:11.0 },
+  { id:'aerobic_dance', name:'有氧舞蹈', category:'有氧', met:7.3 },
+  { id:'zumba', name:'Zumba', category:'有氧', met:7.5 },
+  { id:'hiking', name:'登山健行', category:'有氧', met:6.0 },
+  { id:'basketball', name:'籃球', category:'有氧', met:8.0 },
+  { id:'football', name:'足球', category:'有氧', met:7.0 },
+  { id:'badminton', name:'羽球', category:'有氧', met:5.5 },
+  { id:'tennis', name:'網球', category:'有氧', met:7.0 },
+  { id:'table_tennis', name:'桌球', category:'有氧', met:4.0 },
+  { id:'yoga_flow', name:'瑜珈 (流動)', category:'有氧', met:3.0 },
+  { id:'pilates', name:'皮拉提斯', category:'有氧', met:3.5 },
+  { id:'stretching', name:'伸展', category:'有氧', met:2.3 }
 ];
 function getStrengthExercises(equipment) {
   if (equipment === 'home') return STRENGTH_EX_DB.filter(e => e.home);
@@ -993,12 +1172,12 @@ const DAY_TYPE_OPTIONS = [
 
 // 預設動作菜單（按 day type）
 const DEFAULT_EXERCISES_BY_TYPE = {
-  push: ['bench_press','db_press','dip','lateral_raise'],
-  pull: ['pull_up','barbell_row','lat_pulldown','db_curl'],
-  legs: ['squat','rdl','leg_press','plank'],
-  upper: ['bench_press','barbell_row','db_shoulder_press','db_curl'],
-  shoulders_abs: ['overhead_press','lateral_raise','plank','mountain_climber'],
-  fullbody: ['squat','bench_press','barbell_row','db_shoulder_press']
+  push: ['bench_press','incline_db_bench','dip_chest','tricep_pushdown','lateral_raise'],
+  pull: ['pull_up','barbell_row','lat_pulldown','seated_row','barbell_curl'],
+  legs: ['squat','rdl','leg_press','leg_extension','standing_calf','plank'],
+  upper: ['bench_press','barbell_row','db_shoulder_press','barbell_curl','tricep_pushdown'],
+  shoulders_abs: ['overhead_press','lateral_raise','rear_delt_fly','plank','hanging_leg_raise'],
+  fullbody: ['squat','bench_press','barbell_row','db_shoulder_press','plank']
 };
 // 純徒手 fallback
 const BODYWEIGHT_EXERCISES_BY_TYPE = {
@@ -1371,7 +1550,299 @@ const FOOD_DB = {
     { n:'啤酒 1 罐 330ml', kcal:140, p:1.5, c:11, f:0 },
     { n:'梅酒 1 杯', kcal:130, p:0, c:18, f:0 },
     { n:'高粱酒 30ml', kcal:80, p:0, c:0, f:0 },
-    { n:'威士忌 30ml', kcal:75, p:0, c:0, f:0 }
+    { n:'威士忌 30ml', kcal:75, p:0, c:0, f:0 },
+    { n:'紅酒 1 杯 (150ml)', kcal:125, p:0.1, c:4, f:0 },
+    { n:'白酒 1 杯 (150ml)', kcal:120, p:0.1, c:3.8, f:0 },
+    { n:'清酒 1 杯 (180ml)', kcal:200, p:0.4, c:8, f:0 },
+    { n:'米酒 30ml', kcal:65, p:0, c:0, f:0 },
+    { n:'伏特加 30ml', kcal:65, p:0, c:0, f:0 },
+    { n:'琴酒 30ml', kcal:65, p:0, c:0, f:0 },
+    { n:'龍舌蘭 30ml', kcal:65, p:0, c:0, f:0 },
+    { n:'蘭姆酒 30ml', kcal:65, p:0, c:0, f:0 },
+    { n:'調酒 (Mojito 中杯)', kcal:170, p:0, c:23, f:0 },
+    { n:'雞尾酒 (Margarita)', kcal:240, p:0, c:33, f:0 }
+  ],
+  '日式料理': [
+    { n:'鮭魚握壽司 2 貫', kcal:120, p:7, c:18, f:2 },
+    { n:'鮪魚握壽司 2 貫', kcal:100, p:8, c:14, f:1 },
+    { n:'鰻魚握壽司 2 貫', kcal:170, p:9, c:18, f:6 },
+    { n:'蝦壽司 2 貫', kcal:90, p:7, c:14, f:0.5 },
+    { n:'玉子燒 1 片', kcal:75, p:4, c:2, f:5 },
+    { n:'親子丼', kcal:680, p:30, c:90, f:18 },
+    { n:'牛丼 (中)', kcal:720, p:25, c:95, f:22 },
+    { n:'鰻魚飯', kcal:850, p:35, c:115, f:22 },
+    { n:'豬排丼', kcal:920, p:35, c:110, f:32 },
+    { n:'天丼', kcal:780, p:20, c:115, f:22 },
+    { n:'烏龍麵 (清湯)', kcal:380, p:12, c:75, f:3 },
+    { n:'味噌拉麵 1 碗', kcal:550, p:22, c:80, f:14 },
+    { n:'豚骨拉麵 1 碗', kcal:680, p:28, c:75, f:28 },
+    { n:'醬油拉麵 1 碗', kcal:480, p:22, c:75, f:10 },
+    { n:'味噌湯 1 碗', kcal:45, p:3, c:5, f:1.5 },
+    { n:'毛豆 100g', kcal:147, p:13, c:11, f:6 },
+    { n:'章魚燒 4 顆', kcal:240, p:8, c:25, f:12 },
+    { n:'生魚片 6 片', kcal:140, p:24, c:0, f:5 },
+    { n:'日式炸雞 (唐揚) 5 塊', kcal:380, p:24, c:18, f:22 },
+    { n:'壽司便當 (綜合)', kcal:600, p:25, c:90, f:10 }
+  ],
+  '韓式料理': [
+    { n:'韓式炸雞 (蜂蜜) 5 塊', kcal:560, p:30, c:42, f:28 },
+    { n:'韓式炸雞 (原味) 5 塊', kcal:480, p:32, c:18, f:30 },
+    { n:'石鍋拌飯', kcal:680, p:22, c:95, f:22 },
+    { n:'部隊鍋 1 人份', kcal:850, p:35, c:55, f:50 },
+    { n:'韓式烤肉 (五花) 100g', kcal:340, p:18, c:1, f:30 },
+    { n:'辣炒年糕 1 人份', kcal:520, p:10, c:95, f:12 },
+    { n:'泡菜 50g', kcal:18, p:1, c:3.5, f:0.3 },
+    { n:'韓式煎餅 (海鮮)', kcal:480, p:18, c:50, f:22 },
+    { n:'韓式冷麵 1 碗', kcal:430, p:18, c:80, f:4 },
+    { n:'人蔘雞湯', kcal:720, p:45, c:50, f:30 },
+    { n:'韓式牛肉湯 (雪濃湯)', kcal:380, p:30, c:25, f:18 },
+    { n:'紫菜飯捲 1 條', kcal:380, p:12, c:55, f:12 },
+    { n:'韓式拉麵', kcal:550, p:12, c:85, f:18 }
+  ],
+  '中式熱炒/小吃': [
+    { n:'蔥爆牛肉 1 份', kcal:480, p:30, c:18, f:30 },
+    { n:'宮保雞丁 1 份', kcal:520, p:32, c:22, f:32 },
+    { n:'三杯雞 1 份', kcal:560, p:35, c:18, f:38 },
+    { n:'糖醋排骨 1 份', kcal:680, p:25, c:55, f:38 },
+    { n:'麻婆豆腐 1 份', kcal:380, p:18, c:18, f:25 },
+    { n:'蝦仁炒蛋 1 份', kcal:340, p:25, c:8, f:22 },
+    { n:'青椒肉絲 1 份', kcal:380, p:22, c:15, f:25 },
+    { n:'空心菜 1 份', kcal:80, p:3, c:9, f:4 },
+    { n:'炒高麗菜 1 份', kcal:90, p:2, c:10, f:5 },
+    { n:'蛋花湯 1 碗', kcal:80, p:4, c:6, f:4 },
+    { n:'酸辣湯 1 碗', kcal:120, p:5, c:14, f:4 },
+    { n:'榨菜肉絲麵', kcal:520, p:22, c:75, f:12 },
+    { n:'蚵仔煎', kcal:480, p:18, c:52, f:22 },
+    { n:'臭豆腐 1 份', kcal:380, p:15, c:35, f:22 },
+    { n:'肉圓 2 顆', kcal:420, p:14, c:55, f:16 },
+    { n:'潤餅 1 條', kcal:280, p:10, c:38, f:10 },
+    { n:'刈包 1 顆', kcal:380, p:14, c:42, f:18 },
+    { n:'胡椒餅 1 顆', kcal:330, p:14, c:38, f:14 },
+    { n:'蔥油餅 1 片', kcal:380, p:8, c:42, f:20 },
+    { n:'紅豆餅 1 顆', kcal:80, p:1.5, c:15, f:1.5 }
+  ],
+  '滷味/雞排': [
+    { n:'雞排 1 片 (大)', kcal:480, p:30, c:25, f:28 },
+    { n:'香雞排 1 片', kcal:420, p:28, c:22, f:24 },
+    { n:'鹽酥雞 1 份', kcal:550, p:25, c:32, f:35 },
+    { n:'地瓜薯條 1 份', kcal:280, p:3, c:42, f:12 },
+    { n:'雞屁股 5 串', kcal:280, p:14, c:2, f:24 },
+    { n:'米血 1 份', kcal:200, p:6, c:38, f:2 },
+    { n:'豆乾 1 份 (3 塊)', kcal:120, p:14, c:5, f:5 },
+    { n:'海帶 1 份', kcal:50, p:2, c:9, f:0.5 },
+    { n:'豬血糕 1 串', kcal:160, p:5, c:30, f:2 },
+    { n:'糯米腸 1 條', kcal:230, p:5, c:38, f:6 },
+    { n:'香腸 1 條', kcal:170, p:8, c:6, f:13 },
+    { n:'魯味雞翅 1 隻', kcal:140, p:11, c:1, f:10 },
+    { n:'魯味豆乾', kcal:90, p:11, c:3, f:4 },
+    { n:'魯味蛋', kcal:80, p:6, c:1, f:5 },
+    { n:'鹹酥雞-花椰菜', kcal:80, p:3, c:8, f:5 },
+    { n:'鹹酥雞-杏鮑菇', kcal:130, p:4, c:14, f:8 }
+  ],
+  '甜點/蛋糕': [
+    { n:'巧克力蛋糕 1 片', kcal:380, p:5, c:48, f:20 },
+    { n:'起司蛋糕 1 片', kcal:340, p:6, c:32, f:22 },
+    { n:'提拉米蘇 1 份', kcal:420, p:7, c:38, f:28 },
+    { n:'草莓蛋糕 1 片', kcal:290, p:4, c:42, f:13 },
+    { n:'戚風蛋糕 1 片', kcal:240, p:4, c:32, f:11 },
+    { n:'布朗尼 1 塊', kcal:330, p:4, c:40, f:18 },
+    { n:'馬卡龍 1 顆', kcal:80, p:1, c:13, f:3 },
+    { n:'甜甜圈 1 個', kcal:280, p:4, c:32, f:15 },
+    { n:'可頌 1 個', kcal:280, p:6, c:30, f:15 },
+    { n:'布丁 1 杯', kcal:170, p:5, c:25, f:6 },
+    { n:'蛋塔 1 顆', kcal:180, p:3, c:22, f:9 },
+    { n:'葡式蛋塔 1 顆', kcal:220, p:4, c:23, f:13 },
+    { n:'紅豆湯 1 碗', kcal:230, p:6, c:48, f:1 },
+    { n:'豆花 1 碗 (糖水)', kcal:180, p:6, c:32, f:3 },
+    { n:'刨冰+煉乳', kcal:280, p:4, c:55, f:5 },
+    { n:'仙草凍 1 碗', kcal:120, p:2, c:28, f:0.5 }
+  ],
+  '冰品/冷飲': [
+    { n:'巧克力冰淇淋 1 球', kcal:230, p:4, c:28, f:12 },
+    { n:'香草冰淇淋 1 球', kcal:200, p:3.5, c:24, f:11 },
+    { n:'草莓冰淇淋 1 球', kcal:190, p:3, c:26, f:9 },
+    { n:'Häagen-Dazs 迷你杯', kcal:280, p:5, c:25, f:18 },
+    { n:'霜淇淋 1 支', kcal:180, p:4, c:28, f:6 },
+    { n:'冰棒 1 支', kcal:80, p:1, c:18, f:0.5 },
+    { n:'雪糕 1 支', kcal:240, p:4, c:25, f:15 },
+    { n:'芒果剉冰 (台式)', kcal:380, p:5, c:78, f:5 },
+    { n:'草莓奶油剉冰', kcal:340, p:4, c:62, f:10 },
+    { n:'雪花冰 (綜合)', kcal:420, p:8, c:75, f:10 }
+  ],
+  '健身補品': [
+    { n:'BCAA 1 份', kcal:5, p:0, c:1, f:0 },
+    { n:'肌酸 5g', kcal:0, p:0, c:0, f:0 },
+    { n:'增肌粉 50g', kcal:200, p:8, c:38, f:1.5 },
+    { n:'能量膠 1 條', kcal:100, p:0, c:25, f:0 },
+    { n:'蛋白棒 (Quest) 60g', kcal:200, p:20, c:21, f:8 },
+    { n:'蛋白棒 (RxBar)', kcal:210, p:12, c:24, f:9 },
+    { n:'魚油 1 顆', kcal:10, p:0, c:0, f:1 },
+    { n:'綜合維他命', kcal:5, p:0, c:1, f:0 },
+    { n:'運動果膠', kcal:60, p:0, c:15, f:0 },
+    { n:'蛋白餅乾 1 個', kcal:120, p:10, c:14, f:3 },
+    { n:'蛋白果凍', kcal:50, p:10, c:2, f:0 }
+  ],
+  '手搖飲擴充': [
+    { n:'金桔檸檬 (M全糖)', kcal:200, p:0, c:50, f:0 },
+    { n:'金桔檸檬 (M半糖)', kcal:130, p:0, c:32, f:0 },
+    { n:'四季春茶 (M全糖)', kcal:140, p:0, c:35, f:0 },
+    { n:'四季春茶 (M無糖)', kcal:5, p:0, c:1, f:0 },
+    { n:'烏龍茶 (M全糖)', kcal:140, p:0, c:35, f:0 },
+    { n:'紅茶拿鐵 (M)', kcal:280, p:4, c:42, f:10 },
+    { n:'抹茶拿鐵 (M)', kcal:320, p:6, c:48, f:10 },
+    { n:'巧克力可可 (M)', kcal:340, p:6, c:52, f:10 },
+    { n:'奶蓋紅茶 (M)', kcal:280, p:5, c:32, f:13 },
+    { n:'仙草奶茶 (M)', kcal:420, p:7, c:60, f:14 },
+    { n:'冬瓜茶 (M)', kcal:280, p:0, c:70, f:0 },
+    { n:'冬瓜檸檬 (M)', kcal:240, p:0, c:60, f:0 },
+    { n:'青茶 (M全糖)', kcal:140, p:0, c:35, f:0 },
+    { n:'青茶 (M無糖)', kcal:5, p:0, c:1, f:0 },
+    { n:'波霸奶茶 (M半糖)', kcal:600, p:7, c:90, f:15 },
+    { n:'珍珠紅茶拿鐵 (M)', kcal:480, p:8, c:60, f:18 },
+    { n:'布丁奶茶 (M)', kcal:580, p:8, c:80, f:18 },
+    { n:'蘆薈綠茶 (M全糖)', kcal:200, p:0, c:48, f:0 },
+    { n:'百香果綠茶 (M全糖)', kcal:180, p:0, c:44, f:0 },
+    { n:'葡萄柚綠茶 (M全糖)', kcal:180, p:0, c:44, f:0 }
+  ],
+  '早午餐/西式': [
+    { n:'班尼迪克蛋', kcal:480, p:25, c:25, f:30 },
+    { n:'美式炒蛋+培根', kcal:540, p:28, c:18, f:38 },
+    { n:'法式吐司 2 片', kcal:480, p:14, c:60, f:18 },
+    { n:'鬆餅 (3 片+楓糖)', kcal:580, p:10, c:90, f:20 },
+    { n:'歐姆蛋', kcal:340, p:20, c:5, f:25 },
+    { n:'凱薩沙拉 (含醬)', kcal:380, p:12, c:18, f:28 },
+    { n:'雞肉沙拉碗', kcal:420, p:35, c:25, f:18 },
+    { n:'總匯三明治', kcal:520, p:25, c:42, f:25 },
+    { n:'貝果+鮭魚奶油起司', kcal:480, p:22, c:50, f:18 },
+    { n:'酪梨吐司', kcal:340, p:10, c:32, f:18 },
+    { n:'美式漢堡 (牛肉)', kcal:680, p:35, c:42, f:38 },
+    { n:'帕尼尼三明治', kcal:480, p:22, c:42, f:22 },
+    { n:'墨西哥捲餅 (雞肉)', kcal:560, p:28, c:48, f:25 },
+    { n:'希臘優格碗 (含莓果)', kcal:280, p:18, c:35, f:5 }
+  ],
+  '東南亞料理': [
+    { n:'打拋豬飯', kcal:680, p:25, c:90, f:22 },
+    { n:'綠咖哩雞', kcal:480, p:28, c:25, f:28 },
+    { n:'紅咖哩牛肉', kcal:520, p:28, c:22, f:32 },
+    { n:'冬蔭功湯', kcal:180, p:18, c:12, f:6 },
+    { n:'月亮蝦餅', kcal:480, p:18, c:35, f:28 },
+    { n:'泰式炒河粉 (Pad Thai)', kcal:620, p:22, c:85, f:20 },
+    { n:'海南雞飯', kcal:680, p:28, c:90, f:22 },
+    { n:'叻沙麵 (Laksa)', kcal:580, p:22, c:55, f:32 },
+    { n:'越南河粉 (生牛肉)', kcal:420, p:25, c:55, f:8 },
+    { n:'越南春捲 1 條', kcal:80, p:5, c:12, f:1 },
+    { n:'印度咖哩雞', kcal:520, p:28, c:32, f:30 },
+    { n:'印度烤餅 Naan', kcal:280, p:9, c:55, f:5 }
+  ],
+  '蛋白質擴充': [
+    { n:'雞翅 1 隻', kcal:85, p:8, c:0, f:6 },
+    { n:'雞胗 100g', kcal:94, p:18, c:0, f:2 },
+    { n:'雞肝 100g', kcal:120, p:18, c:1, f:5 },
+    { n:'豬絞肉 100g', kcal:265, p:18, c:0, f:21 },
+    { n:'豬腳 100g (去骨)', kcal:230, p:23, c:0, f:15 },
+    { n:'牛排 (沙朗) 100g', kcal:200, p:24, c:0, f:11 },
+    { n:'牛排 (菲力) 100g', kcal:178, p:26, c:0, f:8 },
+    { n:'牛肋條 100g', kcal:270, p:20, c:0, f:21 },
+    { n:'羊肉 100g (生)', kcal:200, p:22, c:0, f:12 },
+    { n:'鴨胸 100g', kcal:140, p:19, c:0, f:7 },
+    { n:'鴨腿 100g', kcal:180, p:18, c:0, f:12 },
+    { n:'鱸魚 100g', kcal:97, p:18, c:0, f:2.5 },
+    { n:'秋刀魚 1 條', kcal:280, p:20, c:0, f:22 },
+    { n:'鯖魚 100g', kcal:200, p:18, c:0, f:14 },
+    { n:'石斑魚 100g', kcal:90, p:19, c:0, f:1 },
+    { n:'魚片 100g (一般)', kcal:100, p:20, c:0, f:2 },
+    { n:'透抽 100g', kcal:75, p:15, c:1, f:1.5 },
+    { n:'章魚 100g', kcal:82, p:15, c:2, f:1 },
+    { n:'生蠔 6 顆', kcal:50, p:6, c:3, f:1.5 },
+    { n:'鮭魚卵 30g', kcal:55, p:9, c:0.5, f:2 },
+    { n:'蛋白粉 1 匙 (35g)', kcal:140, p:28, c:3, f:1.5 },
+    { n:'酪蛋白 30g', kcal:115, p:24, c:2, f:1 },
+    { n:'牛奶 (全脂) 250ml', kcal:155, p:8, c:12, f:8 },
+    { n:'優格 (原味) 100g', kcal:60, p:5, c:7, f:1.5 },
+    { n:'起司 (切達) 30g', kcal:115, p:7, c:1, f:9.5 },
+    { n:'毛豆 (帶莢) 100g', kcal:130, p:11, c:9, f:5 },
+    { n:'素肉 (麥香肉片) 100g', kcal:230, p:18, c:18, f:9 },
+    { n:'納豆 1 盒 (45g)', kcal:90, p:7, c:6, f:4 }
+  ],
+  '主食擴充': [
+    { n:'壽司米 100g (煮熟)', kcal:130, p:2.5, c:28, f:0.3 },
+    { n:'五穀飯 1 碗 (200g)', kcal:240, p:6, c:50, f:2 },
+    { n:'紫米飯 1 碗 (200g)', kcal:230, p:5, c:50, f:1.5 },
+    { n:'糯米飯 1 碗 (200g)', kcal:280, p:5, c:64, f:0.5 },
+    { n:'蕎麥麵 100g (乾)', kcal:340, p:13, c:71, f:2.5 },
+    { n:'米粉 100g (乾)', kcal:355, p:5, c:80, f:0.5 },
+    { n:'拉麵 1 包 (生)', kcal:430, p:13, c:80, f:6 },
+    { n:'米血糕 100g', kcal:200, p:5, c:38, f:2 },
+    { n:'山藥 100g', kcal:65, p:1.8, c:14, f:0.2 },
+    { n:'芋頭 100g', kcal:113, p:1.5, c:26, f:0.2 },
+    { n:'南瓜 100g', kcal:26, p:1, c:7, f:0.1 },
+    { n:'蓮藕 100g', kcal:74, p:1.8, c:17, f:0.1 },
+    { n:'墨西哥薄餅 1 張', kcal:140, p:4, c:24, f:3.5 },
+    { n:'法國麵包 1 份', kcal:280, p:9, c:54, f:3 },
+    { n:'佛卡夏 1 片', kcal:240, p:6, c:36, f:8 }
+  ],
+  '蔬菜擴充': [
+    { n:'地瓜葉 100g', kcal:30, p:3, c:5, f:0.5 },
+    { n:'空心菜 100g', kcal:24, p:2, c:4, f:0.3 },
+    { n:'青江菜 100g', kcal:15, p:1.5, c:2.5, f:0.2 },
+    { n:'大白菜 100g', kcal:12, p:1.5, c:2.2, f:0.2 },
+    { n:'娃娃菜 100g', kcal:11, p:1.2, c:2, f:0.1 },
+    { n:'秋葵 100g', kcal:33, p:2, c:7, f:0.2 },
+    { n:'四季豆 100g', kcal:31, p:1.8, c:7, f:0.2 },
+    { n:'豆苗 100g', kcal:28, p:4, c:5, f:0.4 },
+    { n:'苦瓜 100g', kcal:19, p:1, c:4, f:0.2 },
+    { n:'絲瓜 100g', kcal:17, p:1.2, c:4, f:0.2 },
+    { n:'冬瓜 100g', kcal:13, p:0.4, c:3, f:0.2 },
+    { n:'茄子 100g', kcal:25, p:1, c:6, f:0.2 },
+    { n:'木耳 100g', kcal:25, p:1.5, c:6, f:0.2 },
+    { n:'金針菇 100g', kcal:37, p:2.4, c:7, f:0.4 },
+    { n:'杏鮑菇 100g', kcal:35, p:2.7, c:6, f:0.5 },
+    { n:'美生菜 100g', kcal:13, p:1, c:3, f:0.1 },
+    { n:'蘿蔓萵苣 100g', kcal:17, p:1.3, c:3, f:0.3 },
+    { n:'紫高麗菜 100g', kcal:31, p:1.4, c:7, f:0.2 },
+    { n:'蘑菇 100g', kcal:22, p:3, c:3, f:0.3 }
+  ],
+  '水果擴充': [
+    { n:'橘子 1 顆', kcal:62, p:1.2, c:15, f:0.2 },
+    { n:'柳橙 1 顆', kcal:65, p:1.3, c:16, f:0.2 },
+    { n:'葡萄柚 半顆', kcal:50, p:1, c:13, f:0.2 },
+    { n:'檸檬 1 顆', kcal:17, p:0.6, c:5, f:0.2 },
+    { n:'西瓜 200g', kcal:60, p:1.2, c:15, f:0.3 },
+    { n:'葡萄 100g', kcal:69, p:0.7, c:18, f:0.2 },
+    { n:'巨峰葡萄 10 顆', kcal:60, p:0.6, c:16, f:0.2 },
+    { n:'鳳梨 100g', kcal:50, p:0.5, c:13, f:0.1 },
+    { n:'木瓜 100g', kcal:38, p:0.6, c:10, f:0.1 },
+    { n:'芒果 100g', kcal:60, p:0.8, c:15, f:0.4 },
+    { n:'火龍果 1 顆 (中)', kcal:140, p:3, c:30, f:0.6 },
+    { n:'酪梨 1 顆 (中)', kcal:320, p:4, c:17, f:29 },
+    { n:'榴槤 100g', kcal:147, p:1.5, c:27, f:5 },
+    { n:'楊桃 1 顆', kcal:30, p:1, c:7, f:0.3 },
+    { n:'蓮霧 1 顆', kcal:25, p:0.5, c:6, f:0.2 },
+    { n:'釋迦 100g', kcal:99, p:1.7, c:25, f:0.4 },
+    { n:'葡萄乾 30g', kcal:90, p:1, c:24, f:0.2 },
+    { n:'蜜棗 1 顆', kcal:50, p:0.5, c:13, f:0.1 }
+  ],
+  '其他常見': [
+    { n:'蕃薯球 1 份 (10 顆)', kcal:280, p:3, c:50, f:8 },
+    { n:'地瓜片 1 包', kcal:480, p:5, c:60, f:24 },
+    { n:'蝦餅 1 包 50g', kcal:240, p:2, c:35, f:11 },
+    { n:'科學麵 1 包', kcal:90, p:2, c:11, f:4 },
+    { n:'孔雀餅乾 1 包', kcal:180, p:3, c:24, f:8 },
+    { n:'蘇格蘭蛋', kcal:280, p:18, c:14, f:18 },
+    { n:'蛋餅+培根+起司', kcal:480, p:22, c:34, f:28 },
+    { n:'蘿蔔糕 (湯式)', kcal:280, p:6, c:48, f:8 },
+    { n:'肉粽 1 顆', kcal:480, p:14, c:65, f:18 },
+    { n:'肉包 1 顆', kcal:280, p:9, c:38, f:10 },
+    { n:'菜包 1 顆', kcal:220, p:5, c:38, f:5 },
+    { n:'豆沙包 1 顆', kcal:260, p:6, c:48, f:5 },
+    { n:'饅頭 1 顆', kcal:230, p:6, c:48, f:1 },
+    { n:'小米粥 1 碗', kcal:80, p:2, c:18, f:0.5 },
+    { n:'皮蛋瘦肉粥 1 碗', kcal:320, p:14, c:48, f:8 },
+    { n:'廣式月餅 1 顆', kcal:380, p:6, c:55, f:14 },
+    { n:'蛋黃酥 1 顆', kcal:230, p:5, c:25, f:12 },
+    { n:'鳳梨酥 1 顆', kcal:170, p:2, c:23, f:8 },
+    { n:'太陽餅 1 顆', kcal:170, p:2, c:22, f:8 },
+    { n:'牛軋糖 5 顆', kcal:200, p:3, c:30, f:8 }
   ]
 };
 
@@ -1876,39 +2347,140 @@ function confirmQty() {
   renderTodayFoodItems(); renderBalance(); renderCatProgress(); renderAdvice();
 }
 
-// 今日運動點選
-let pendingEx = null;
+// 今日運動點選 (依部位分類，含自由重量/組數)
+const TODAY_EX_CATS = ['胸','背','腿','肩','二頭','三頭','前臂','核心','有氧'];
+let todayExCat = '胸';
+let pendingExItem = null;
+
 function openTodayExercisePicker() {
-  pendingEx = null;
-  $('today-ex-time').style.display = 'none';
-  $('today-ex-confirm').disabled = true;
+  todayExCat = '胸';
   $('today-ex-modal').style.display = 'flex';
+  renderTodayExCats();
+  renderTodayExList();
 }
 function closeTodayEx(event) {
   if (event && event.target.id !== 'today-ex-modal') return;
   $('today-ex-modal').style.display = 'none';
+  $('today-ex-search').value = '';
 }
-function pickTodayEx(type, label, defaultMin) {
-  pendingEx = { type, label, defaultMin };
-  $('today-ex-picked').textContent = '已選：' + label;
-  $('today-ex-mins').value = defaultMin;
-  $('today-ex-time').style.display = '';
-  $('today-ex-confirm').disabled = false;
-  updateTodayExEst();
+function renderTodayExCats() {
+  $('today-ex-cats').innerHTML = TODAY_EX_CATS.map(cat =>
+    `<div class="food-cat-tab ${cat===todayExCat?'active':''}" onclick="todayExCat='${cat}'; renderTodayExCats(); renderTodayExList();">${cat}</div>`
+  ).join('');
 }
-function updateTodayExEst() {
-  if (!pendingEx) return;
-  const m = parseFloat($('today-ex-mins').value) || 0;
-  const cal = calcCal(pendingEx.type, m, currentWeight());
-  $('today-ex-est').textContent = `預估消耗: ${cal} kcal`;
-  pendingEx.minutes = m; pendingEx.cal = cal;
+function renderTodayExList() {
+  const search = ($('today-ex-search')?.value || '').toLowerCase().trim();
+  let items;
+  if (search) {
+    items = STRENGTH_EX_DB.filter(e => e.name.toLowerCase().includes(search) || e.category.includes(search))
+      .concat(CARDIO_EX_DB.filter(e => e.name.toLowerCase().includes(search)));
+  } else if (todayExCat === '有氧') {
+    items = CARDIO_EX_DB;
+  } else {
+    items = STRENGTH_EX_DB.filter(e => e.category === todayExCat);
+  }
+  $('today-ex-list').innerHTML = items.length === 0
+    ? '<div style="text-align:center; color:#999; padding:20px">沒有動作</div>'
+    : items.map(ex => {
+      const isCardio = !!ex.met;
+      const sub = isCardio ? `有氧 ・ MET ${ex.met}` : `${ex.category} ・ ${ex.bodyweight?'徒手':'負重'}`;
+      return `
+        <div class="food-item" onclick='openTodayExDetail(${JSON.stringify({...ex, isCardio}).replace(/'/g,"&apos;")})'>
+          <div><div>${ex.name}</div><div class="nutri">${sub}</div></div>
+          <span class="add-btn">選</span>
+        </div>`;
+    }).join('');
 }
-function confirmTodayEx() {
-  if (!pendingEx || !pendingEx.cal) return;
+
+function openTodayExDetail(ex) {
+  pendingExItem = ex;
+  $('ted-name').textContent = ex.name;
+  $('ted-category').textContent = ex.category + (ex.bodyweight ? ' ・ 徒手' : '');
+  const w = currentWeight();
+  if (ex.isCardio) {
+    $('ted-fields').innerHTML = `
+      <label>進行時間 (分鐘)</label>
+      <input type="number" inputmode="numeric" id="ted-min" value="30">
+      <label style="margin-top:6px">強度</label>
+      <select id="ted-intensity">
+        <option value="1.0">中等 (一般)</option>
+        <option value="0.8">輕鬆 (-20%)</option>
+        <option value="1.2">高強度 (+20%)</option>
+      </select>
+    `;
+  } else if (ex.bodyweight) {
+    $('ted-fields').innerHTML = `
+      <div style="font-size:11px; color:var(--gray); margin-bottom:6px">徒手動作 - 系統以你的體重 ${w}kg 計算</div>
+      <div class="ex-input-row" style="grid-template-columns:1fr 1fr 1fr">
+        <div><label>次數</label><input type="number" inputmode="numeric" id="ted-reps" value="${ex.isStatic?30:10}"></div>
+        <div><label>組數</label><input type="number" inputmode="numeric" id="ted-sets" value="3"></div>
+        <div><label>休息秒</label><input type="number" inputmode="numeric" id="ted-rest" value="${ex.defaultRest||60}"></div>
+      </div>
+    `;
+  } else {
+    const recommendedW = (typeof recommendStartingWeight==='function') ? recommendStartingWeight(ex.id) : Math.round(w*0.3);
+    $('ted-fields').innerHTML = `
+      <div class="ex-input-row has-rest">
+        <div><label>重量 kg</label><input type="number" inputmode="decimal" step="0.5" id="ted-weight" value="${recommendedW||20}"></div>
+        <div><label>次數</label><input type="number" inputmode="numeric" id="ted-reps" value="10"></div>
+        <div><label>組數</label><input type="number" inputmode="numeric" id="ted-sets" value="3"></div>
+        <div><label>休 (秒)</label><input type="number" inputmode="numeric" id="ted-rest" value="${ex.defaultRest||75}"></div>
+      </div>
+    `;
+  }
+  updateTedEst();
+  $('today-ex-detail-modal').style.display = 'flex';
+}
+function closeTodayExDetail(event) {
+  if (event && event.target.id !== 'today-ex-detail-modal') return;
+  $('today-ex-detail-modal').style.display = 'none';
+}
+function updateTedEst() {
+  if (!pendingExItem) return;
+  const ex = pendingExItem;
+  const w = currentWeight();
+  if (ex.isCardio) {
+    const m = parseFloat($('ted-min')?.value) || 0;
+    const mul = parseFloat($('ted-intensity')?.value) || 1.0;
+    const cal = Math.round(ex.met * mul * w * (m/60));
+    $('ted-est').textContent = `預估消耗: ${cal} kcal`;
+  } else {
+    const weight = ex.bodyweight ? w : (parseFloat($('ted-weight')?.value) || 0);
+    const reps = parseFloat($('ted-reps')?.value) || 0;
+    const sets = parseFloat($('ted-sets')?.value) || 0;
+    const rest = parseFloat($('ted-rest')?.value) || 60;
+    const r = calculateWorkoutCalories(weight, reps, sets, ex.distance||0.3, rest);
+    $('ted-est').textContent = `預估消耗: ${r.grandTotal} kcal ・ ${r.intensityLabel}`;
+  }
+}
+function confirmTodayExDetail() {
+  if (!pendingExItem) return;
+  const ex = pendingExItem;
+  const w = currentWeight();
   const d = todayStr();
   if (!state.exercises[d]) state.exercises[d] = [];
-  state.exercises[d].push({ type:pendingEx.type, minutes:pendingEx.minutes, cal:pendingEx.cal, label:pendingEx.label });
-  save(); refresh(); closeTodayEx();
+  let cal, minutes, label;
+  if (ex.isCardio) {
+    minutes = parseFloat($('ted-min').value) || 0;
+    if (!minutes) { alert('請輸入分鐘數'); return; }
+    const mul = parseFloat($('ted-intensity').value) || 1.0;
+    cal = Math.round(ex.met * mul * w * (minutes/60));
+    label = ex.name + ' ' + minutes + '分';
+  } else {
+    const weight = ex.bodyweight ? w : parseFloat($('ted-weight').value) || 0;
+    const reps = parseFloat($('ted-reps').value) || 0;
+    const sets = parseFloat($('ted-sets').value) || 0;
+    const rest = parseFloat($('ted-rest').value) || 60;
+    if (!reps || !sets) { alert('請輸入次數與組數'); return; }
+    const r = calculateWorkoutCalories(weight, reps, sets, ex.distance||0.3, rest);
+    cal = r.grandTotal;
+    minutes = Math.round((sets * 30 + (sets-1) * rest) / 60); // 估算總時間
+    label = `${ex.name} ${ex.bodyweight?'':weight+'kg×'}${reps}×${sets}`;
+  }
+  state.exercises[d].push({ type: ex.isCardio?'custom':'weight_mod', minutes, cal, label });
+  save(); refresh();
+  closeTodayExDetail();
+  closeTodayEx();
 }
 
 // 手動填熱量
@@ -2958,14 +3530,15 @@ document.querySelectorAll('.tab-btn').forEach(t => {
   };
 });
 
-// 各種 modal 內輸入事件 (數量、運動估算、手動運動)
+// 各種 modal 內輸入事件
 document.addEventListener('input', (e) => {
   if (e.target.id === 'qty-value') updateQtyTotal();
-  if (e.target.id === 'today-ex-mins') updateTodayExEst();
   if (e.target.id === 'cex-min' || e.target.id === 'cex-type') updateCexCal();
+  if (['ted-min','ted-weight','ted-reps','ted-sets','ted-rest','ted-intensity'].includes(e.target.id)) updateTedEst();
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'cex-type') updateCexCal();
+  if (e.target.id === 'ted-intensity') updateTedEst();
 });
 
 // init

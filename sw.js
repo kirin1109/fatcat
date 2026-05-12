@@ -3,7 +3,7 @@
 // Version: v4
 // ============================================================
 
-const CACHE_NAME = 'big-fat-cat-v2';
+const CACHE_NAME = 'big-fat-cat-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
