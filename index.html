@@ -291,12 +291,79 @@
   .cat-display { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
   .cat-emoji {
     font-size: 56px; line-height: 1;
-    animation: catBounce 2s ease-in-out infinite;
+    display: inline-block;
+    transition: transform .3s;
   }
+  .cat-emoji.mood-happy { animation: catBounce 1.5s ease-in-out infinite; }
+  .cat-emoji.mood-excited { animation: catJump .8s ease-in-out infinite; }
+  .cat-emoji.mood-nag { animation: catShake .6s ease-in-out infinite; }
+  .cat-emoji.mood-sleep { animation: catBreath 3s ease-in-out infinite; }
+  .cat-emoji.mood-angry { animation: catWiggle .4s ease-in-out infinite; }
+  .cat-emoji.mood-sad { animation: catDroop 2s ease-in-out infinite; }
+
   @keyframes catBounce {
     0%, 100% { transform: translateY(0) scale(1); }
-    50% { transform: translateY(-5px) scale(1.05); }
+    50% { transform: translateY(-6px) scale(1.05); }
   }
+  @keyframes catJump {
+    0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+    20% { transform: translateY(-10px) rotate(-5deg) scale(1.1); }
+    40% { transform: translateY(0) rotate(0deg) scale(1); }
+    60% { transform: translateY(-8px) rotate(5deg) scale(1.08); }
+  }
+  @keyframes catShake {
+    0%, 100% { transform: translateX(0) rotate(0deg); }
+    25% { transform: translateX(-4px) rotate(-3deg); }
+    75% { transform: translateX(4px) rotate(3deg); }
+  }
+  @keyframes catBreath {
+    0%, 100% { transform: scale(1); opacity: 0.85; }
+    50% { transform: scale(1.04); opacity: 1; }
+  }
+  @keyframes catWiggle {
+    0%, 100% { transform: rotate(-8deg); }
+    50% { transform: rotate(8deg); }
+  }
+  @keyframes catDroop {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(3px) scale(0.97); }
+  }
+
+  /* 對白氣泡微動 */
+  .cat-speech { animation: speechPulse 2.5s ease-in-out infinite; }
+  @keyframes speechPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+  .cat-speech.alert { background: #dc2626; animation: speechAlert 0.8s ease-in-out infinite; }
+  .cat-speech.alert:before { border-right-color: #dc2626; }
+  @keyframes speechAlert {
+    0%, 100% { transform: scale(1); background: #dc2626; }
+    50% { transform: scale(1.05); background: #f59e0b; }
+  }
+
+  /* 水分進度 */
+  .water-card { background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%); color: white; }
+  .water-card h2 { color: white; border-left-color: #67e8f9; }
+  .water-display { background: rgba(255,255,255,0.1); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  .water-progress { background: rgba(0,0,0,0.2); height: 30px; border-radius: 15px; overflow: hidden; position: relative; }
+  .water-fill {
+    background: linear-gradient(90deg, #67e8f9, #06b6d4);
+    height: 100%; transition: width .5s ease-out;
+    display: flex; align-items: center; justify-content: flex-end;
+    padding-right: 10px;
+    box-shadow: 0 0 12px rgba(103,232,249,0.5);
+    animation: waterWave 2s ease-in-out infinite;
+  }
+  @keyframes waterWave {
+    0%, 100% { box-shadow: 0 0 12px rgba(103,232,249,0.5); }
+    50% { box-shadow: 0 0 24px rgba(103,232,249,0.8); }
+  }
+  .water-info { display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px; }
+  .water-cups { font-size: 20px; letter-spacing: 2px; text-align: center; padding: 6px 0; }
+  .water-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .water-btn { background: rgba(255,255,255,0.15); color: white; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; border: none; cursor: pointer; }
+  .water-btn:active { background: rgba(255,255,255,0.3); }
   .cat-speech {
     flex: 1; background: var(--primary); color: white;
     padding: 8px 12px; border-radius: 12px;
@@ -556,14 +623,35 @@
     <!-- 🐱 貓貓進度卡 -->
     <div class="cat-card">
       <div class="cat-display">
-        <div class="cat-emoji" id="cat-emoji">😴</div>
+        <div class="cat-emoji mood-happy" id="cat-emoji">😴</div>
         <div class="cat-speech" id="cat-speech">早安！今天加油呀～</div>
       </div>
       <div class="cat-progress-track">
         <div class="cat-progress-fill" id="cat-fill" style="width:0%">0%</div>
       </div>
-      <div style="font-size:11px; color:#d4d4d8; text-align:center">今日 4 大任務完成度</div>
+      <div style="font-size:11px; color:#d4d4d8; text-align:center">今日 5 大任務完成度</div>
       <div class="cat-missions" id="cat-missions"></div>
+    </div>
+
+    <!-- 💧 水分追蹤 -->
+    <div class="card water-card">
+      <h2>💧 今日喝水 <button class="ghost small" style="color:#67e8f9" onclick="customWater()">✍️ 自訂</button></h2>
+      <div class="water-display">
+        <div class="water-progress">
+          <div class="water-fill" id="water-fill" style="width:0%"><span id="water-fill-text" style="color:white; font-size:12px; font-weight:700"></span></div>
+        </div>
+        <div class="water-info">
+          <span id="water-current">0 ml</span>
+          <span id="water-target">目標: 0 ml</span>
+        </div>
+        <div class="water-cups" id="water-cups"></div>
+      </div>
+      <div class="water-btns">
+        <button class="water-btn" onclick="addWater(250)">+ 250ml 一杯</button>
+        <button class="water-btn" onclick="addWater(500)">+ 500ml 寶特瓶</button>
+        <button class="water-btn" onclick="addWater(600)">+ 600ml 大瓶</button>
+        <button class="water-btn" onclick="addWater(-250)" style="background:rgba(239,68,68,0.3)">− 250ml</button>
+      </div>
     </div>
 
     <div class="card">
@@ -788,7 +876,7 @@ const defaultState = {
   goal: 'fatloss',
   config: { height: 170, age: 25, sex: 'M', startWeight: 90, targetWeight: 74, days: 90,
     startDate: new Date().toISOString().split('T')[0], activity: 1.30 },
-  weights: {}, exercises: {}, diets: {},
+  weights: {}, exercises: {}, diets: {}, waters: {},
   dietPlan: {
     早餐: {desc:'', kcal:0, protein:0, carbs:0, fat:0, items:[]},
     午餐: {desc:'', kcal:0, protein:0, carbs:0, fat:0, items:[]},
@@ -812,6 +900,7 @@ function load() {
     Object.assign(merged.weights, parsed.weights || {});
     Object.assign(merged.exercises, parsed.exercises || {});
     Object.assign(merged.diets, parsed.diets || {});
+    Object.assign(merged.waters, parsed.waters || {});
     if (parsed.dietPlan) {
       for (const m of ['早餐','午餐','晚餐','點心']) {
         if (parsed.dietPlan[m]) {
@@ -2559,40 +2648,172 @@ function renderTopbar() {
 }
 
 // ============================================================
-// 🐱 貓貓進度
+// 💧 水分追蹤
+// ============================================================
+function waterTarget() { return Math.round(currentWeight() * 35); }  // 35ml/kg
+function todayWater() { return state.waters?.[todayStr()] || 0; }
+function addWater(ml) {
+  const d = todayStr();
+  if (!state.waters) state.waters = {};
+  state.waters[d] = Math.max(0, (state.waters[d] || 0) + ml);
+  save(); renderWater(); renderCatProgress();
+}
+function customWater() {
+  const val = prompt('輸入水量 (ml)，可填負數扣除：', '');
+  if (val === null) return;
+  const ml = parseInt(val);
+  if (isNaN(ml)) { alert('請輸入數字'); return; }
+  addWater(ml);
+}
+function renderWater() {
+  const cur = todayWater();
+  const tgt = waterTarget();
+  const pct = Math.min(100, (cur/tgt)*100);
+  if (!$('water-fill')) return;
+  $('water-fill').style.width = pct + '%';
+  $('water-fill-text').textContent = pct > 15 ? Math.round(pct) + '%' : '';
+  $('water-current').textContent = `${cur} ml (${Math.round(pct)}%)`;
+  $('water-target').textContent = `目標: ${tgt} ml`;
+  // 杯子顯示 (每 250ml = 1 杯)
+  const cups = Math.round(tgt / 250);
+  const filled = Math.min(cups, Math.floor(cur / 250));
+  let cupHtml = '';
+  for (let i = 0; i < cups && i < 12; i++) cupHtml += i < filled ? '💧' : '⚪';
+  $('water-cups').innerHTML = cupHtml;
+}
+
+// ============================================================
+// 🐱 貓貓表情庫
+// ============================================================
+const CAT_EMOJI = {
+  perfect: ['🏆','😻','✨','👑','🎉'],
+  great: ['😻','🥰','😽','💕','🌟'],
+  good: ['😸','😺','😊','😄'],
+  ok: ['🐱','😺','🐈','🐾'],
+  start: ['🐈','🐱','😪','🐈‍⬛'],
+  warning: ['😾','🙀','😿','😩'],
+  hungry: ['😿','🥺','😢','😭'],
+  thirsty: ['💦','😩','🚱','💧'],
+  lazy: ['💤','😴','🛌'],
+  angry: ['😡','💢','😤','🤬'],
+  excited: ['🤩','🥳','🙌','⭐']
+};
+function pickEmoji(mood) {
+  const arr = CAT_EMOJI[mood] || CAT_EMOJI.ok;
+  // 用秒數讓 emoji 隨時間輪替（每 6 秒換一個）
+  const t = Math.floor(Date.now() / 6000);
+  return arr[t % arr.length];
+}
+
+// ============================================================
+// 🐱 貓貓催促訊息庫
+// ============================================================
+const NAG_MSG = {
+  weight: {
+    morning: ['量個體重再開始一天嘛～', '主人秤秤看，貓貓想知道～', '上秤啦上秤啦！', '今天的數字是多少呢？快秤'],
+    day: ['還沒量體重耶？', '秤一下不會死啦～', '貓貓在等你量體重喔', '快踩上去量啦'],
+    night: ['睡前量一下吧～', '今天還沒量體重喔', '量了體重才能睡覺～'],
+    missed1: ['你昨天沒量體重！壞主人', '一天沒量～貓貓也忘記你長怎樣了', '昨天的體重哪去了？'],
+    missed2: ['兩天沒量了！我都忘記你長怎樣 😾', '欸你還記得有體重計嗎？', '兩天了！體重計都生灰塵了'],
+    missed7: ['一週沒量體重！絕食抗議中 🙀', '主人是不是不要我了？一週沒量了', '貓貓哭哭～我們失聯一週了']
+  },
+  diet: {
+    morning: ['早餐吃了沒？快記錄～', '主人快告訴我你吃啥', '早安～早餐記錄走起'],
+    noon: ['午餐記錄了沒？', '不記錄我怎麼幫你算缺口啦', '肚子餓扁了！告訴我你吃啥啦～'],
+    afternoon: ['下午茶記錄一下喔～', '別忘了下午點心也要記', '吃了什麼快告訴我'],
+    night: ['晚餐記錄了沒？', '主人～再不記錄我要餓死了！', '今天總共吃了多少快讓我看看'],
+    missed1: ['你昨天根本沒記飲食！', '一天不記錄～我已經餓到頭暈了', '昨天吃了什麼快補記！'],
+    missed2: ['兩天沒記飲食～我快崩潰了喵 🙀', '兩天耶！主人很過分欸', '我超餓的！再不吃東西我要扁了！！'],
+    missed7: ['一週沒記錄！我快要餓扁了喵 😿', '七天了！我餓到肋骨都凸出來了 (但我是肥貓所以還好)', '主人！我要餓死了！！！😭😭']
+  },
+  exercise: {
+    morning: ['早起動一動嘛～', '今天該動哪裡呢？', '伸展一下也好～'],
+    day: ['今天動了沒？', '不動肥肉要黏在你身上了～', '貓貓陪你動一動嘛'],
+    afternoon: ['下午來個 30 分鐘運動吧', '別只坐著～動起來', '時間夠你做點訓練了'],
+    evening: ['今天的運動還沒記錄', '快動起來！我看著你呢', '再不動連我都要喘氣了'],
+    night: ['今天沒運動嗎？😾', '主人懶散我也懶散喔～', '記錄一下今天動了什麼吧'],
+    missed1: ['昨天沒運動！壞貓貓打你 🐾', '一天沒動～肌肉已經開始抗議了', '昨天的訓練去哪了？'],
+    missed2: ['兩天沒動了～你想養肉嗎', '兩天！我都長出更多脂肪了', '欸再不動，我就上去你肚子躺著喔'],
+    missed7: ['一週沒運動！我要絕食抗議 🙀', '一週啦！主人變成大肥豬了還沒大肥貓可愛', '七天沒動～你變肥的速度跟我一樣快！']
+  },
+  water: {
+    morning: ['起床先喝一杯水～', '主人嘴巴乾不乾？', '一早水分要補足～'],
+    day: ['記得喝水！', '已經多久沒補水了？', '貓砂都比你濕了！喝水啦'],
+    afternoon: ['下午要喝水提神～', '咖啡不算水喔！', '水！水！水！'],
+    night: ['睡前一杯水～', '水分不夠皮膚會乾喔', '今天喝太少水了喵～'],
+    missed1: ['你昨天根本沒喝水！要乾掉了', '主人嘴唇都裂開了還不喝水', '一天沒水～植物都死光了'],
+    missed2: ['兩天沒喝水！你不是仙人掌啊 🌵', '兩天耶！我都口渴幫你哭了', '水管都比你濕'],
+    missed7: ['你變木乃伊了嗎？一週沒水 💀', '一週！主人你還活著嗎？喝水啊！', '貓貓水盆都比你飽 😿']
+  }
+};
+
+// 額外的隨機正面台詞 (達成時)
+const CAT_CHEERS = {
+  weight: ['體重記錄完成！', '今天的數字我收到了喵', '主人有量體重，乖～'],
+  diet: ['吃飯記錄滿分！', '飲食我幫你看好', '謝謝主人告訴我你吃啥'],
+  exercise: ['運動完了真棒！', '主人流汗的樣子最帥！', '訓練達成！我也想動了'],
+  water: ['補水完成！', '主人不會變仙人掌了 🌵→🌿', '水量達標！皮膚會水嫩'],
+  protein: ['蛋白質夠！肌肉感謝你', '蛋蛋粉粉肉肉全吃完～', '蛋白滿分！'],
+  calorie: ['熱量完美！', '缺口剛剛好～', '熱量平衡達標！'],
+  all: ['完美達成！今天 100 分喵 🏆','滿分！大肥貓崇拜你 🐾','太強了！今天的你就是冠軍 👑']
+};
+
+function timeOfDay() {
+  const h = new Date().getHours();
+  if (h < 10) return 'morning';
+  if (h < 14) return 'noon';
+  if (h < 17) return 'afternoon';
+  if (h < 21) return 'evening';
+  return 'night';
+}
+
+// 計算每個項目「最後一次有紀錄」距離今天幾天
+function daysSinceLastLog(key) {
+  let map;
+  if (key === 'weight') map = state.weights;
+  else if (key === 'diet') {
+    // 飲食需有 kcal > 0
+    map = {};
+    for (const d in state.diets) if ((state.diets[d]?.kcal||0) > 0) map[d] = true;
+  } else if (key === 'exercise') {
+    map = {};
+    for (const d in state.exercises) if ((state.exercises[d]||[]).reduce((s,e)=>s+e.cal,0) > 0) map[d] = true;
+  } else if (key === 'water') {
+    map = {};
+    for (const d in (state.waters||{})) if ((state.waters[d]||0) > 0) map[d] = true;
+  }
+  const dates = Object.keys(map||{}).sort();
+  if (!dates.length) return 999;
+  return Math.max(0, daysBetween(dates[dates.length-1], todayStr()));
+}
+
+function pickNag(key, missedDays) {
+  const lib = NAG_MSG[key];
+  if (!lib) return null;
+  let arr;
+  if (missedDays >= 7) arr = lib.missed7 || lib.missed2 || lib.missed1;
+  else if (missedDays >= 2) arr = lib.missed2 || lib.missed1;
+  else if (missedDays >= 1) arr = lib.missed1;
+  else arr = lib[timeOfDay()] || lib.day || ['記錄一下嘛～'];
+  const idx = (new Date().getMinutes() + new Date().getDate()) % arr.length;
+  return arr[idx];
+}
+
+// ============================================================
+// 🐱 貓貓進度 (升級版)
 // ============================================================
 function renderCatProgress() {
   const today = todayStr();
   const t = tdee(); const b = bmr();
   const targets = macroTargets();
 
-  // 4 大任務
-  const missions = [];
-
-  // 1. 體重記錄
-  missions.push({
-    icon:'⚖️', text:'量體重', done: !!state.weights[today]
-  });
-
-  // 2. 運動完成 (今日運動消耗 ≥ 計畫的 60%)
+  // 計算 5 大任務
   const todayBurn = (state.exercises[today]||[]).reduce((s,e)=>s+e.cal,0);
   const todayPlan = state.exercisePlan.schedule[new Date().getDay()];
   const planBurn = todayPlan ? todayPlan.estCal : 0;
-  let exDone = false;
-  if (planBurn === 0) exDone = todayBurn >= 100;  // 休息日只要動一下就算
-  else exDone = todayBurn >= planBurn * 0.6;
-  missions.push({
-    icon:'🏋️', text:'運動完成', done: exDone
-  });
-
-  // 3. 蛋白質達標
+  const exDone = planBurn === 0 ? (todayBurn >= 100) : (todayBurn >= planBurn * 0.6);
   const todayP = state.diets[today]?.protein || 0;
   const proteinDone = todayP >= targets.protein * 0.8;
-  missions.push({
-    icon:'🥩', text:'蛋白質達標', done: proteinDone
-  });
-
-  // 4. 熱量/缺口達標
   const todayCal = state.diets[today]?.kcal || 0;
   let calDone = false;
   if (todayCal > 0) {
@@ -2600,52 +2821,110 @@ function renderCatProgress() {
       const targetDef = targetDailyDeficit();
       const def = (t + todayBurn) - todayCal;
       calDone = todayCal >= b && def >= targetDef * 0.7 && def <= targetDef * 1.8;
-    } else {
-      // 增肌: 攝取 >= TDEE
-      calDone = todayCal >= t;
-    }
+    } else calDone = todayCal >= t;
   }
-  missions.push({
-    icon: isLoss() ? '🔥' : '💪',
-    text: isLoss() ? '熱量缺口達標' : '熱量盈餘達標',
-    done: calDone
-  });
+  const waterCur = todayWater();
+  const waterDone = waterCur >= waterTarget() * 0.8;
+
+  const missions = [
+    { key:'weight', icon:'⚖️', text:'量體重', done: !!state.weights[today] },
+    { key:'water', icon:'💧', text:'喝水達標', done: waterDone },
+    { key:'exercise', icon:'🏋️', text:'運動完成', done: exDone },
+    { key:'diet', icon:'🥩', text:'蛋白質達標', done: proteinDone },
+    { key:'diet', icon: isLoss()?'🔥':'💪', text: isLoss()?'熱量缺口達標':'熱量盈餘達標', done: calDone }
+  ];
 
   const completed = missions.filter(m=>m.done).length;
   const pct = (completed / missions.length) * 100;
 
-  // 貓貓表情與訊息
-  let emoji, msg;
-  if (completed === 0) {
-    emoji = '🐈';
-    const msgs = [`喵～${state.userName}早安！陪我一起動起來吧`, `肥貓也想瘦～你快帶頭加油！`, `今天的薯片要靠你燃燒掉喵`, `${state.userName}快動，我先吃片洋芋片等你 😼`];
-    msg = msgs[new Date().getDate() % msgs.length];
-  } else if (completed === 1) {
-    emoji = '😺';
-    msg = '不錯不錯～再瘦一點我們就好朋友';
-  } else if (completed === 2) {
-    emoji = '😸';
-    msg = '半成就達標！洋芋片給我守著～';
-  } else if (completed === 3) {
-    emoji = '😻';
-    msg = '差一項就完美了！再衝啊～';
-  } else {
-    emoji = '🏆';
-    const msgs = ['滿分！今天大肥貓都瘦了喵', '太強了！今天 100 分喵～', '完美達成！大肥貓崇拜你 🐾'];
-    msg = msgs[new Date().getDate() % msgs.length];
+  // ===== 訊息系統 =====
+  // 優先處理嚴重警告
+  let emoji, msg, mood, alert = false;
+
+  // 警告 1: 飲食低於 BMR
+  if (todayCal > 0 && todayCal < b && isLoss()) {
+    emoji = pickEmoji('warning');
+    msg = `欸你吃太少了喵！低於 BMR (${Math.round(b)}) 反而會難瘦！`;
+    mood = 'angry'; alert = true;
+  }
+  // 警告 2: 長時間未記錄 (任一項 >= 2 天)
+  else {
+    const missMap = {
+      weight: daysSinceLastLog('weight'),
+      diet: daysSinceLastLog('diet'),
+      exercise: daysSinceLastLog('exercise'),
+      water: daysSinceLastLog('water')
+    };
+    // 找未完成且最久沒紀錄的項目
+    const todoKeys = [];
+    if (!state.weights[today]) todoKeys.push('weight');
+    if (!todayCal) todoKeys.push('diet');
+    if (todayBurn === 0) todoKeys.push('exercise');
+    if (waterCur < waterTarget() * 0.5) todoKeys.push('water');
+
+    if (todoKeys.length > 0) {
+      // 找最久沒紀錄的
+      todoKeys.sort((a,b) => missMap[b] - missMap[a]);
+      const urgent = todoKeys[0];
+      const missed = missMap[urgent];
+
+      msg = pickNag(urgent, missed);
+
+      if (missed >= 7) { emoji = pickEmoji('angry'); mood = 'angry'; alert = true; }
+      else if (missed >= 2) { emoji = pickEmoji('warning'); mood = 'nag'; alert = true; }
+      else if (missed >= 1) { emoji = pickEmoji('hungry'); mood = 'nag'; }
+      else if (urgent === 'water' && waterCur === 0) { emoji = pickEmoji('thirsty'); mood = 'nag'; }
+      else if (urgent === 'diet') { emoji = pickEmoji('hungry'); mood = 'nag'; }
+      else if (urgent === 'exercise') { emoji = pickEmoji('lazy'); mood = 'nag'; }
+      else { emoji = pickEmoji('start'); mood = 'sleep'; }
+    }
+    // 全部完成
+    else if (completed === 5) {
+      emoji = pickEmoji('perfect');
+      const cheers = CAT_CHEERS.all;
+      msg = cheers[(new Date().getMinutes() + new Date().getDate()) % cheers.length];
+      mood = 'excited';
+    }
+    // 部分完成 → 鼓勵 + 提示剩餘
+    else {
+      const undone = missions.filter(m=>!m.done);
+      if (undone.length === 1) {
+        emoji = pickEmoji('great');
+        msg = `差一點點就 100 分了！剩 ${undone[0].text}`;
+        mood = 'happy';
+      } else if (completed >= 3) {
+        emoji = pickEmoji('great');
+        msg = `${completed}/5 達標！繼續加油喵～`;
+        mood = 'happy';
+      } else if (completed >= 1) {
+        emoji = pickEmoji('good');
+        msg = `${completed}/5 完成～還可以更好！`;
+        mood = 'happy';
+      } else {
+        emoji = pickEmoji('start');
+        const starters = [
+          `喵～${state.userName}早安！陪我一起動起來吧`,
+          `肥貓也想瘦～你快帶頭加油！`,
+          `今天的薯片要靠你燃燒掉喵`,
+          `${state.userName}快動，我先吃片洋芋片等你 😼`,
+          `主人！今天從哪個任務開始？`
+        ];
+        msg = starters[(new Date().getMinutes() + new Date().getDate()) % starters.length];
+        mood = 'happy';
+      }
+    }
   }
 
-  // 攝取低於 BMR 觸發警告貓
-  const todayCal2 = state.diets[today]?.kcal || 0;
-  if (todayCal2 > 0 && todayCal2 < b && isLoss()) {
-    emoji = '🙀';
-    msg = `欸你吃太少了喵！低於 BMR 反而會難瘦！`;
-  }
+  // 套用 emoji 與動畫
+  const catEl = $('cat-emoji');
+  catEl.textContent = emoji;
+  catEl.className = 'cat-emoji mood-' + (mood || 'happy');
+  const speechEl = $('cat-speech');
+  speechEl.textContent = msg;
+  speechEl.className = alert ? 'cat-speech alert' : 'cat-speech';
 
-  $('cat-emoji').textContent = emoji;
-  $('cat-speech').textContent = msg;
   $('cat-fill').style.width = pct + '%';
-  $('cat-fill').textContent = `${completed}/4 完成`;
+  $('cat-fill').textContent = `${completed}/5 完成`;
   $('cat-missions').innerHTML = missions.map(m => `
     <div class="cat-mission ${m.done?'done':''}">
       <span class="icon">${m.icon}</span>
@@ -3509,12 +3788,14 @@ function step8_done() {
 function refresh() {
   renderTopbar(); renderOverview(); renderTodayPlan(); renderAdvice();
   renderExercises(); renderTodayFoodItems(); renderBalance();
-  renderCatProgress();
+  renderWater(); renderCatProgress();
   renderChart(); renderSchedule(); renderHistory();
   renderCalcParams(); renderDietRecommendation(); renderMealSlots();
   renderHealthPrinciples();
   loadConfigForm();  // 確保設定面板與引導同步
 }
+// 貓貓每 6 秒換表情，讓他更生動
+setInterval(() => { if ($('cat-emoji')) renderCatProgress(); }, 6000);
 
 // ============================================================
 // TABS
